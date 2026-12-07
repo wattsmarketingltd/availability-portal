@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+/* Design tokens: colours, type and spacing. Change the accent here for your brand. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Twemoji Country Flags", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --text-2xs: 11px;
+  --text-3xs: 10px;
+
+  --color-bg: #f7f8fa;
+  --color-surface: #ffffff;
+  --color-surface-hover: color-mix(in srgb, var(--color-ink) 8%, var(--color-surface));
+  --color-border: #e5e7eb;
+  --color-ink: #111827;
+  --color-ink-muted: #6b7280;
+  --color-ink-faint: #9ca3af;
+
+  --color-success: #15803d;
+  --color-success-subtle: #dcfce7;
+  --color-success-on-subtle: #15803d;
+  --color-warning: #b45309;
+  --color-warning-subtle: #fef3c7;
+  --color-warning-on-subtle: #b45309;
+  --color-danger: #dc2626;
+  --color-danger-subtle: #fee2e2;
+  --color-danger-on-subtle: #b91c1c;
+  --color-info: #1d4ed8;
+  --color-info-subtle: #dbeafe;
+  --color-info-on-subtle: #1d4ed8;
+
+  --color-brand: #2563eb;
+  --color-brand-dark: #1d4ed8;
+  --color-brand-subtle: #dbeafe;
+  --color-brand-hover: #1d4ed8;
+  --color-brand-contrast: #ffffff;
+}
+
+.dark {
+  --color-bg: #0f172a;
+  --color-surface: #1e293b;
+  --color-border: #334155;
+  --color-ink: #f1f5f9;
+  --color-ink-muted: #94a3b8;
+  --color-ink-faint: #64748b;
+  --color-success: #4ade80;
+  --color-success-subtle: #052e16;
+  --color-success-on-subtle: #86efac;
+  --color-warning: #fbbf24;
+  --color-warning-subtle: #451a03;
+  --color-warning-on-subtle: #fcd34d;
+  --color-danger: #f87171;
+  --color-danger-subtle: #450a0a;
+  --color-danger-on-subtle: #fca5a5;
+  --color-info: #60a5fa;
+  --color-info-subtle: #172554;
+  --color-info-on-subtle: #93c5fd;
+  --color-brand: #3b82f6;
+  --color-brand-dark: #93c5fd;
+  --color-brand-subtle: #1e3a8a;
+  --color-brand-hover: #2563eb;
+  --color-brand-contrast: #ffffff;
+  color-scheme: dark;
+}
+
+@layer base {
+  body {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+}
+
+/* Slot cells in the team week and the legend. Colour and texture both carry the state. */
+@layer components {
+  /* The start hour sits inside each cell; each colour pair passes 4.5:1 in both themes. */
+  .slot-free { background: var(--color-success); color: var(--color-surface); }
+  /* Free in the diary, but the day is not confirmed yet: a light green with a broken edge. */
+  .slot-unconfirmed { background: color-mix(in srgb, var(--color-success) 16%, transparent); outline: 1px dashed var(--color-success); outline-offset: -1px; color: var(--color-ink); }
+  .slot-booked { background: var(--color-danger-subtle); box-shadow: inset 0 0 0 1px var(--color-danger); color: var(--color-danger-on-subtle); }
+  .slot-timeoff {
+    /* Soft stripes, so the hour on top stays readable. */
+    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--color-ink-faint) 35%, transparent) 0 2px, transparent 2px 7px);
+    box-shadow: inset 0 0 0 1px var(--color-ink-faint);
+    color: var(--color-ink);
+  }
+  .slot-off { outline: 1px dashed var(--color-ink-faint); outline-offset: -1px; color: var(--color-ink-muted); }
+  .slot-past { background: var(--color-border); color: var(--color-ink-muted); }
+  .slot-checking { background: var(--color-border); animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+}
+
+/* Postcode area codes on the availability map. White with a dark halo reads over any fill and the
+   street map; the marker layer is not interactive, so a label never takes a hover. */
+.map-area-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  color: #ffffff;
+  text-shadow: 0 0 2px rgb(15 23 42 / 0.9), 0 0 4px rgb(15 23 42 / 0.7);
+  pointer-events: none;
+}

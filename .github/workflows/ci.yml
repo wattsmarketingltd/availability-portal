@@ -1,0 +1,71 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  # Every push to main that passes the checks goes live. The account comes from the
+  # CLOUDFLARE_ACCOUNT_ID secret, so a deploy cannot land in another account.
+  deploy:
+    needs: check
+    # The repository variable DEPLOY must be "true" (see README); a copy with no Cloudflare account runs the checks only.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    # One deploy at a time, in push order; a newer push waits rather than cancelling a half-done migration.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      DB_NAME: availability-portal
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Check the secrets
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets (see README)."; exit 1
+          fi
+      - run: npm ci
+      # The accounts and permissions this token has; the configured account id shows as ***.
+      - run: npx wrangler whoami
+      # The database is found by its name, so its id never has to be copied into the repo.
+      # The first deploy creates it in Western Europe (change `weur` for another region);
+      # with no location, a US runner would create it in North America.
+      - name: Find or create the D1 database
+        run: |
+          find_id() { npx wrangler d1 list --json | jq -r '.[] | select(.name == env.DB_NAME) | .uuid'; }
+          id=$(find_id)
+          if [ -z "$id" ]; then
+            npx wrangler d1 create "$DB_NAME" --location weur --update-config=false
+            id=$(find_id)
+          fi
+          if [ -z "$id" ]; then echo "::error::The D1 database $DB_NAME was not found or created."; exit 1; fi
+          sed -i "s/00000000-0000-0000-0000-000000000000/$id/" wrangler.jsonc
+          echo "D1 database id: $id"
+      # Migrations first: new code can need a new column, and a migration only adds.
+      - run: npx wrangler d1 migrations apply DB --remote
+      - run: npm run deploy
+      # The hub's Durable Object keeps old code until a request reaches it; this one moves it now.
+      # Set the repository variable PORTAL_URL to the portal's address (see README); without it this step does nothing.
+      - name: Move the hub to the new code
+        if: vars.PORTAL_URL != ''
+        run: curl -fsS --retry 3 --retry-delay 2 "${{ vars.PORTAL_URL }}/api/healthz"

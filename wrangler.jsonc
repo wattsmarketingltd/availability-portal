@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "availability-portal",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "availability-portal",
+      // A placeholder. CI finds the real id by database_name at deploy time. For a deploy from
+      // your own computer, put the id that `npx wrangler d1 create availability-portal` prints here.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "HUB", "class_name": "AvailabilityHub" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["AvailabilityHub"] }],
+  // The deployed version, so the hub can see when the Worker in front of it is newer.
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+  // Secrets (DIARY_URL, DIARY_API_KEY, PORTAL_API_KEY) come from .env locally and from
+  // `npx wrangler secret put <NAME>` in production (see README).
+  "observability": { "enabled": true }
+}
